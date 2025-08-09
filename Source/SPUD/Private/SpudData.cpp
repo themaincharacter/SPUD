@@ -721,9 +721,27 @@ void FSpudLevelData::PreStoreWorld()
 
 	// We do NOT empty the destroyed actors list because those are populated as things are removed
 	// Hence why NOT calling Reset()
-	Metadata.Reset();
-	LevelActors.Reset();
-	SpawnedActors.Reset();
+	// Metadata.Reset();
+	// Remove level actors only if they are in destroyed actors, otherwise we keep them
+	for (const TSharedPtr<FSpudDestroyedLevelActor>& DestroyedActor : DestroyedActors.Values)
+    {
+        if (!DestroyedActor.IsValid())
+            continue;
+
+        const FString& ActorName = DestroyedActor->Name;
+
+        // Remove from LevelActors if present
+        if (LevelActors.Contents.Contains(ActorName))
+        {
+            LevelActors.Contents.Remove(ActorName);
+        }
+
+        // Remove from SpawnedActors if present
+        if (SpawnedActors.Contents.Contains(ActorName))
+        {
+            SpawnedActors.Contents.Remove(ActorName);
+        }
+    }
 }
 
 void FSpudLevelData::Reset()

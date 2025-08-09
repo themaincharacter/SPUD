@@ -274,12 +274,16 @@ void USpudState::ReleaseAllLevelData()
 	SaveData.WriteAndReleaseAllLevelData(GetActiveGameLevelFolder());
 }
 
-FSpudNamedObjectData* USpudState::GetLevelActorData(const AActor* Actor, FSpudSaveData::TLevelDataPtr LevelData, bool AutoCreate)
+FSpudNamedObjectData* USpudState::GetLevelActorData(const AActor* Actor, FSpudSaveData::TLevelDataPtr LevelData, bool AutoCreate, bool forceCreate)
 {
 	// FNames are constant within a level
 	const auto Name = SpudPropertyUtil::GetLevelActorName(Actor);
 	FSpudNamedObjectData* Ret = LevelData->LevelActors.Contents.Find(Name);
-
+	if (Ret && forceCreate)
+	{
+		Ret = nullptr;
+		LevelData->LevelActors.Contents.Remove(Name);
+	}
 	if (!Ret && AutoCreate)
 	{
 		Ret = &LevelData->LevelActors.Contents.Add(Name);
@@ -289,7 +293,7 @@ FSpudNamedObjectData* USpudState::GetLevelActorData(const AActor* Actor, FSpudSa
 	return Ret;
 }
 
-FSpudSpawnedActorData* USpudState::GetSpawnedActorData(AActor* Actor, FSpudSaveData::TLevelDataPtr LevelData, bool AutoCreate)
+FSpudSpawnedActorData* USpudState::GetSpawnedActorData(AActor* Actor, FSpudSaveData::TLevelDataPtr LevelData, bool AutoCreate, bool forceCreate)
 {
 	// For automatically spawned singleton objects such as GameModes, Pawns you should create a SpudGuid
 	// property which you generate statically (not at construction), e.g. in the BP default value.
@@ -317,6 +321,11 @@ FSpudSpawnedActorData* USpudState::GetSpawnedActorData(AActor* Actor, FSpudSaveD
 	
 	const auto GuidStr = Guid.ToString(SPUDDATA_GUID_KEY_FORMAT);
 	FSpudSpawnedActorData* Ret = LevelData->SpawnedActors.Contents.Find(GuidStr);
+	if (Ret && forceCreate)
+	{
+		Ret = nullptr;
+		LevelData->SpawnedActors.Contents.Remove(GuidStr);
+	}
 	if (!Ret && AutoCreate)
 	{
 		Ret = &LevelData->SpawnedActors.Contents.Emplace(GuidStr);
@@ -1073,7 +1082,7 @@ void USpudState::StoreActor(AActor* Actor, FSpudSaveData::TLevelDataPtr LevelDat
 	FSpudClassMetadata& Meta = LevelData->Metadata;
 	if (bRespawn)
 	{
-		auto ActorData = GetSpawnedActorData(Actor, LevelData, true);
+		auto ActorData = GetSpawnedActorData(Actor, LevelData, true, true);
 		if (ActorData)
 		{
 			pDestCoreData = &ActorData->CoreData.Data;
@@ -1085,7 +1094,7 @@ void USpudState::StoreActor(AActor* Actor, FSpudSaveData::TLevelDataPtr LevelDat
 	}
 	else
 	{
-		auto ActorData = GetLevelActorData(Actor, LevelData, true);
+		auto ActorData = GetLevelActorData(Actor, LevelData, true, true);
 		if (ActorData)
 		{
 			pDestCoreData = &ActorData->CoreData.Data;
